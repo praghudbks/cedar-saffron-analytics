@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: stg_ref__stores
+    description: "Store master: location, time zone, format and opening date."
+    columns:
+      - name: store_id
+        data_tests: [unique, not_null]
+      - name: timezone
+        description: "IANA time zone; used to turn UTC timestamps into local store time."
+        data_tests: [not_null]
+      - name: store_format
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['URBAN', 'SUBURBAN', 'DRIVE_THRU']
+
+  - name: stg_ref__menu_items
+    description: "Menu master keyed by PLU. list_price is today's in-store price."
+    columns:
+      - name: item_id
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['BOWLS', 'PITAS', 'PLATES', 'SALADS', 'KIDS', 'SIDES', 'DESSERTS', 'BEVERAGES']
+
+  - name: stg_pos__orders
+    description: "POS check headers."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: store_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__stores')
+                field: store_id
+      - name: business_date
+        description: "Trading day as assigned by the POS (not the calendar date of the timestamp)."
+        data_tests: [not_null]
+      - name: order_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['COUNTER', 'KIOSK', 'DRIVE_THRU', 'APP', 'WEB', 'DOORDASH', 'UBER_EATS', 'GRUBHUB']
+      - name: channel_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['IN_STORE', 'DRIVE_THRU', 'DIGITAL_1P', 'MARKETPLACE_3P']
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['COMPLETED', 'VOIDED', 'REFUNDED']
+      - name: loyalty_member_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loyalty__members')
+                field: member_id
+
+  - name: stg_pos__order_lines
+    description: "Items on each check."
+    columns:
+      - name: order_line_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_pos__orders')
+                field: order_id
+      - name: item_id
+        description: "PLU. Must exist in the menu master or the line has no category and no food cost."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_ref__menu_items')
+                field: item_id
+
+  - name: stg_pos__order_line_modifiers
+    description: "Modifiers flattened from the JSON array on each order line."
+
+  - name: stg_pos__payments
+    description: "Tenders per check (split tender = more than one row)."
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__orders')
+                field: order_id
+
+  - name: stg_digital__order_events
+    description: "Digital ordering webhook events, deduplicated on event_id."
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ORDER_PLACED', 'ORDER_ACCEPTED', 'ORDER_READY', 'ORDER_PICKED_UP', 'ORDER_DELIVERED', 'ORDER_CANCELLED']
+      - name: order_id
+        description: "Events can legitimately arrive before the POS check lands, so this is a warning, not a failure."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pos__orders')
+                field: order_id
+              config:
+                severity: warn
+
+  - name: stg_loyalty__members
+    columns:
+      - name: member_id
+        data_tests: [unique, not_null]
+      - name: tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['MEMBER', 'GOLD', 'PLATINUM']
+
+  - name: stg_loyalty__points
+    columns:
+      - name: points_txn_id
+        data_tests: [unique, not_null]

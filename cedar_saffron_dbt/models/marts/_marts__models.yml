@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: dim_store
+    description: "Store dimension. comp_eligible_from = open date + 12 months (comparable-store rule)."
+    columns:
+      - name: store_id
+        data_tests: [unique, not_null]
+
+  - name: dim_menu_item
+    description: "Menu dimension with theoretical food-cost %."
+    columns:
+      - name: item_id
+        data_tests: [unique, not_null]
+
+  - name: dim_guest
+    description: "Known guests (loyalty members)."
+    columns:
+      - name: member_id
+        data_tests: [unique, not_null]
+
+  - name: fct_order_lines
+    description: "Item-level sales. Grain: one item on one check."
+    columns:
+      - name: order_line_id
+        data_tests: [unique, not_null]
+      - name: net_sales_amount
+        description: "Line gross minus its share of the check discount; zero unless the check completed."
+        data_tests: [not_null]
+
+  - name: fct_orders
+    description: "Check-level sales, identity, tender and digital fulfilment. Grain: one check."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: store_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_id
+      - name: net_sales_amount
+        description: "Gross sales minus discounts and comps, for completed checks. Excludes tax and tips."
+        data_tests: [not_null]
+      - name: channel_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['IN_STORE', 'DRIVE_THRU', 'DIGITAL_1P', 'MARKETPLACE_3P']
+      - name: is_late
+        description: "Digital orders only: food ready after the time quoted to the guest."
+
+  - name: agg_store_daily
+    description: "Daily store scorecard. Grain: business_date x store x channel_group x daypart."
+    columns:
+      - name: transactions
+        description: "Completed checks (traffic)."
+      - name: average_check
+        description: "Net sales / transactions."
+      - name: is_comp_store
+        description: "True once the store has traded 12 months; only these feed same-store-sales growth."
+
+  - name: guest_360
+    description: "One row per loyalty member with visit behaviour, value, points balance and RFM segment."
+    columns:
+      - name: member_id
+        data_tests: [unique, not_null]
+      - name: rfm_segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['NO_VISITS_IN_WINDOW', 'LAPSED', 'NEW', 'CHAMPION', 'LOYAL_REGULAR', 'AT_RISK', 'OCCASIONAL']

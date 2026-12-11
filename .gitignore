@@ -1,0 +1,9 @@
+# dbt build outputs (Snowflake regenerates these on deploy/compile)
+cedar_saffron_dbt/target/
+cedar_saffron_dbt/logs/
+cedar_saffron_dbt/dbt_packages/
+# local Python / editor noise
+.venv/
+__pycache__/
+.DS_Store
+.user.yml

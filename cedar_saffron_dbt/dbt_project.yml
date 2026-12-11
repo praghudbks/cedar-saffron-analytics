@@ -1,0 +1,35 @@
+name: 'cedar_saffron'
+version: '1.0.0'
+config-version: 2
+
+# Must match the top-level key in dbt_projects_profiles.yml
+profile: 'cedar_saffron'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  # Business days every incremental model re-processes on each run, so that
+  # offline-terminal syncs and late delivery events are corrected in place.
+  # Override for one run: --vars "{lookback_days: 30}"
+  lookback_days: 3
+  # A guest with no visit for this many days is LAPSED in guest_360.
+  lapsed_after_days: 60
+
+models:
+  cedar_saffron:
+    +query_tag: 'cedar_saffron_dbt'          # cost attribution in QUERY_HISTORY
+    staging:
+      +schema: staging                       # prod -> CEDAR_SAFFRON_DB.STAGING
+      +materialized: view
+    intermediate:
+      +schema: intermediate                  # prod -> CEDAR_SAFFRON_DB.INTERMEDIATE
+      +materialized: view
+    marts:
+      +schema: marts                         # prod -> CEDAR_SAFFRON_DB.MARTS
+      +materialized: table
+      +transient: false                      # keep Fail-safe on business-critical tables
+      +grants:
+        select: ['CEDAR_ANALYST_ROLE']

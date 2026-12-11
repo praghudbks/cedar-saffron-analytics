@@ -1,0 +1,54 @@
+# CI: every pull request to main deploys a throw-away "tester" DBT PROJECT
+# object and runs `dbt build` against the ci target (CEDAR_SAFFRON_DB.CI).
+# A red build blocks the merge (make this check required in branch protection).
+name: dbt CI (pull request)
+run-name: dbt CI for PR #${{ github.event.pull_request.number }} by ${{ github.actor }}
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["cedar_saffron_dbt/**", ".github/workflows/dbt_ci.yml"]
+
+permissions:
+  contents: read
+  id-token: write          # lets the job request a GitHub OIDC token
+
+concurrency:
+  group: dbt-ci            # one CI object + one CI schema -> one run at a time
+  cancel-in-progress: true
+
+jobs:
+  build-in-ci-schema:
+    runs-on: ubuntu-latest
+    environment: snowflake-demo          # must match the SUBJECT in setup/05_cicd_service_user.sql
+    env:
+      SNOWFLAKE_ACCOUNT:   ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_ROLE:      CEDAR_DBT_ROLE
+      SNOWFLAKE_WAREHOUSE: CEDAR_TRANSFORM_WH
+      SNOWFLAKE_DATABASE:  CEDAR_SAFFRON_DB
+      SNOWFLAKE_SCHEMA:    DBT_OPS
+      DBT_VERSION:         ${{ vars.DBT_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Snowflake CLI (OIDC)
+        uses: snowflakedb/snowflake-actions@v3
+        with:
+          use-oidc: true
+
+      - name: Test connection
+        run: |
+          snow --version
+          snow connection test -x
+
+      - name: Deploy tester dbt project object
+        run: |
+          snow dbt deploy CEDAR_SAFFRON_DBT_CI \
+            --source ./cedar_saffron_dbt \
+            --default-target ci \
+            --dbt-version "$DBT_VERSION" \
+            -x
+
+      - name: dbt build (models + tests) in CEDAR_SAFFRON_DB.CI
+        run: snow dbt execute -x CEDAR_SAFFRON_DBT_CI build --target ci --full-refresh

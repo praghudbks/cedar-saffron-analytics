@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: int_order_lines_enriched
+    description: >
+      POS lines joined to check, store, menu and modifiers; local time, daypart,
+      discount allocated to lines, net sales and theoretical food cost.
+    columns:
+      - name: order_line_id
+        data_tests: [unique, not_null]
+      - name: daypart
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['LUNCH', 'AFTERNOON', 'DINNER', 'EVENING', 'LATE_NIGHT']
+
+  - name: int_digital_order_timeline
+    description: "One row per digital order: milestone timestamps, quoted vs actual prep time, marketplace commission."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

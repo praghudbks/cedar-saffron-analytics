@@ -1,0 +1,53 @@
+# CD: a merge to main publishes a new version of the production DBT PROJECT
+# object (CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT). The Snowflake Task that runs it
+# picks up the new version on its next run; the last step proves it now.
+name: dbt CD (merge to main)
+run-name: dbt CD for ${{ github.sha }}
+
+on:
+  push:
+    branches: [main]
+    paths: ["cedar_saffron_dbt/**", ".github/workflows/dbt_cd.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: dbt-cd
+  cancel-in-progress: false
+
+jobs:
+  deploy-prod:
+    runs-on: ubuntu-latest
+    environment: snowflake-demo
+    env:
+      SNOWFLAKE_ACCOUNT:   ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_ROLE:      CEDAR_DBT_ROLE
+      SNOWFLAKE_WAREHOUSE: CEDAR_TRANSFORM_WH
+      SNOWFLAKE_DATABASE:  CEDAR_SAFFRON_DB
+      SNOWFLAKE_SCHEMA:    DBT_OPS
+      DBT_VERSION:         ${{ vars.DBT_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Snowflake CLI (OIDC)
+        uses: snowflakedb/snowflake-actions@v3
+        with:
+          use-oidc: true
+
+      - name: Deploy new version of the prod dbt project object
+        # No --force: that would CREATE OR REPLACE and wipe version/run history.
+        run: |
+          snow dbt deploy CEDAR_SAFFRON_DBT \
+            --source ./cedar_saffron_dbt \
+            --default-target prod \
+            --dbt-version "$DBT_VERSION" \
+            -x
+
+      - name: Show deployment metadata
+        run: snow dbt list --in schema DBT_OPS --format JSON -x
+
+      - name: Run dbt build on prod
+        run: snow dbt execute -x CEDAR_SAFFRON_DBT build --target prod

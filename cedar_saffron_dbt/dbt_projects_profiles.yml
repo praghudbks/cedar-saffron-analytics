@@ -1,0 +1,41 @@
+# Profile used by dbt Projects on Snowflake (Workspaces, deployed DBT PROJECT
+# objects, snow dbt). Snowflake reads this file in preference to profiles.yml;
+# local dbt Core ignores it.
+#
+# account/user are required keys for dbt but are ignored by Snowflake: runs use
+# the current account and user context. Never put passwords or keys here.
+#
+# Targets
+#   dev  - Workspace development; every model lands in CEDAR_SAFFRON_DB.DEV
+#   ci   - GitHub Actions pull-request runs; every model lands in CEDAR_SAFFRON_DB.CI
+#   prod - Deployed object / Snowflake Task; STAGING, INTERMEDIATE, MARTS
+cedar_saffron:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: 'not needed'
+      user: 'not needed'
+      role: CEDAR_DBT_ROLE
+      warehouse: CEDAR_TRANSFORM_WH
+      database: CEDAR_SAFFRON_DB
+      schema: DEV
+      threads: 8
+    ci:
+      type: snowflake
+      account: 'not needed'
+      user: 'not needed'
+      role: CEDAR_DBT_ROLE
+      warehouse: CEDAR_TRANSFORM_WH
+      database: CEDAR_SAFFRON_DB
+      schema: CI
+      threads: 8
+    prod:
+      type: snowflake
+      account: 'not needed'
+      user: 'not needed'
+      role: CEDAR_DBT_ROLE
+      warehouse: CEDAR_TRANSFORM_WH   # same warehouse as the Task -> one warehouse wakes per run
+      database: CEDAR_SAFFRON_DB
+      schema: MARTS
+      threads: 8

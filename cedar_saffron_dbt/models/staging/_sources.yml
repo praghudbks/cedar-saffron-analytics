@@ -1,0 +1,39 @@
+version: 2
+
+# One source per upstream SYSTEM, even though all land in the same RAW schema.
+sources:
+  - name: pos
+    description: "Point-of-sale: every check rung at a counter, kiosk, drive-thru or injected by an online channel."
+    database: CEDAR_SAFFRON_DB
+    schema: RAW
+    tables:
+      - name: raw_pos_orders
+        description: "Check header, one row per order."
+      - name: raw_pos_order_lines
+        description: "Items on each check, with the price actually charged and modifiers as JSON."
+      - name: raw_pos_payments
+        description: "Tenders used to settle each check."
+
+  - name: digital_ordering
+    description: "Webhook events from the brand's ordering platform (app/web) and delivery marketplaces."
+    database: CEDAR_SAFFRON_DB
+    schema: RAW
+    tables:
+      - name: raw_digital_order_events
+        description: "Raw JSON events; delivery is at-least-once, so duplicates occur."
+
+  - name: loyalty
+    description: "Loyalty programme platform."
+    database: CEDAR_SAFFRON_DB
+    schema: RAW
+    tables:
+      - name: raw_loyalty_members
+      - name: raw_loyalty_points
+
+  - name: reference
+    description: "Master data maintained by operations: stores and menu."
+    database: CEDAR_SAFFRON_DB
+    schema: RAW
+    tables:
+      - name: raw_stores
+      - name: raw_menu_items
