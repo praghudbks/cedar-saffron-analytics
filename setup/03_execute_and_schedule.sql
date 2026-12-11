@@ -16,7 +16,10 @@ USE SCHEMA CEDAR_SAFFRON_DB.DBT_OPS;
 -- -----------------------------------------------------------------------------
 SHOW DBT PROJECTS IN SCHEMA CEDAR_SAFFRON_DB.DBT_OPS;   -- dbt_version, default_target, last_deployed_from
 DESCRIBE DBT PROJECT CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT;
-LIST 'snow://dbt/CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT/versions/last/';
+-- Deployed files live at default_version_location_uri (SHOW output above):
+--   deployed from a Workspace -> versions/live/
+--   deployed with snow dbt deploy -> numbered versions (VERSION$1, VERSION$2, ...)
+LIST 'snow://dbt/CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT/versions/live/';
 
 -- -----------------------------------------------------------------------------
 -- 2. Run it: dbt build = models + tests in DAG order (a failing test skips
