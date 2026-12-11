@@ -11,8 +11,7 @@ models:
       - name: daypart
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['LUNCH', 'AFTERNOON', 'DINNER', 'EVENING', 'LATE_NIGHT']
+              values: ['LUNCH', 'AFTERNOON', 'DINNER', 'EVENING', 'LATE_NIGHT']
 
   - name: int_digital_order_timeline
     description: "One row per digital order: milestone timestamps, quoted vs actual prep time, marketplace commission."

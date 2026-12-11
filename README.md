@@ -63,7 +63,7 @@ Restaurant terms used in model and column names (business date, daypart, comp st
 - **Quality gates.** Key, accepted-value and relationship tests sit in each layer's `_*.yml`; business rules live in `tests/`. `dbt build` skips everything downstream of a failing test. The event-to-order relationship test is a *warning*, because webhook events can legitimately arrive before the POS check.
 - **Snowflake specifics.** Marts are permanent (`transient: false`) to keep Fail-safe, every query carries `query_tag = cedar_saffron_dbt` for cost attribution, and dbt grants `SELECT` on marts to `CEDAR_ANALYST_ROLE`.
 - **Security.** `CEDAR_DBT_ROLE` owns the database, the `DBT PROJECT` objects and the Task, and is the profile role. Every run is checked against both the calling role (which needs `USAGE` on the object) and the profile role. A client estate would split deploy, run and read roles.
-- **dbt version.** Test arguments use the nested `arguments:` syntax, so dbt ≥ 1.10.5 is required. Pin a version from `SELECT SYSTEM$SUPPORTED_DBT_VERSIONS();` in the Workspace, the deploy dialog and the GitHub variable `DBT_VERSION`.
+- **dbt version.** Generic-test inputs (`values`, `to`, `field`) sit directly under the test name, which every dbt Core version Snowflake offers accepts. dbt 1.10+ prints a deprecation warning for this style, and dbt Fusion requires the nested `arguments:` form; move to it before switching a project to Fusion or once no environment runs dbt older than 1.10.5. Pin a version from `SELECT SYSTEM$SUPPORTED_DBT_VERSIONS();` in the Workspace environment, the deploy dialog and the GitHub variable `DBT_VERSION`.
 
 ## How to…
 

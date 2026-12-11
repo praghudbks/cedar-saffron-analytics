@@ -36,17 +36,15 @@ models:
       - name: store_id
         data_tests:
           - relationships:
-              arguments:
-                to: ref('dim_store')
-                field: store_id
+              to: ref('dim_store')
+              field: store_id
       - name: net_sales_amount
         description: "Gross sales minus discounts and comps, for completed checks. Excludes tax and tips."
         data_tests: [not_null]
       - name: channel_group
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['IN_STORE', 'DRIVE_THRU', 'DIGITAL_1P', 'MARKETPLACE_3P']
+              values: ['IN_STORE', 'DRIVE_THRU', 'DIGITAL_1P', 'MARKETPLACE_3P']
       - name: is_late
         description: "Digital orders only: food ready after the time quoted to the guest."
 
@@ -68,5 +66,4 @@ models:
       - name: rfm_segment
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['NO_VISITS_IN_WINDOW', 'LAPSED', 'NEW', 'CHAMPION', 'LOYAL_REGULAR', 'AT_RISK', 'OCCASIONAL']
+              values: ['NO_VISITS_IN_WINDOW', 'LAPSED', 'NEW', 'CHAMPION', 'LOYAL_REGULAR', 'AT_RISK', 'OCCASIONAL']

@@ -12,8 +12,7 @@ models:
       - name: store_format
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['URBAN', 'SUBURBAN', 'DRIVE_THRU']
+              values: ['URBAN', 'SUBURBAN', 'DRIVE_THRU']
 
   - name: stg_ref__menu_items
     description: "Menu master keyed by PLU. list_price is today's in-store price."
@@ -23,8 +22,7 @@ models:
       - name: category
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['BOWLS', 'PITAS', 'PLATES', 'SALADS', 'KIDS', 'SIDES', 'DESSERTS', 'BEVERAGES']
+              values: ['BOWLS', 'PITAS', 'PLATES', 'SALADS', 'KIDS', 'SIDES', 'DESSERTS', 'BEVERAGES']
 
   - name: stg_pos__orders
     description: "POS check headers."
@@ -35,33 +33,28 @@ models:
         data_tests:
           - not_null
           - relationships:
-              arguments:
-                to: ref('stg_ref__stores')
-                field: store_id
+              to: ref('stg_ref__stores')
+              field: store_id
       - name: business_date
         description: "Trading day as assigned by the POS (not the calendar date of the timestamp)."
         data_tests: [not_null]
       - name: order_source
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['COUNTER', 'KIOSK', 'DRIVE_THRU', 'APP', 'WEB', 'DOORDASH', 'UBER_EATS', 'GRUBHUB']
+              values: ['COUNTER', 'KIOSK', 'DRIVE_THRU', 'APP', 'WEB', 'DOORDASH', 'UBER_EATS', 'GRUBHUB']
       - name: channel_group
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['IN_STORE', 'DRIVE_THRU', 'DIGITAL_1P', 'MARKETPLACE_3P']
+              values: ['IN_STORE', 'DRIVE_THRU', 'DIGITAL_1P', 'MARKETPLACE_3P']
       - name: order_status
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['COMPLETED', 'VOIDED', 'REFUNDED']
+              values: ['COMPLETED', 'VOIDED', 'REFUNDED']
       - name: loyalty_member_id
         data_tests:
           - relationships:
-              arguments:
-                to: ref('stg_loyalty__members')
-                field: member_id
+              to: ref('stg_loyalty__members')
+              field: member_id
 
   - name: stg_pos__order_lines
     description: "Items on each check."
@@ -72,17 +65,15 @@ models:
         data_tests:
           - not_null
           - relationships:
-              arguments:
-                to: ref('stg_pos__orders')
-                field: order_id
+              to: ref('stg_pos__orders')
+              field: order_id
       - name: item_id
         description: "PLU. Must exist in the menu master or the line has no category and no food cost."
         data_tests:
           - not_null
           - relationships:
-              arguments:
-                to: ref('stg_ref__menu_items')
-                field: item_id
+              to: ref('stg_ref__menu_items')
+              field: item_id
 
   - name: stg_pos__order_line_modifiers
     description: "Modifiers flattened from the JSON array on each order line."
@@ -95,9 +86,8 @@ models:
       - name: order_id
         data_tests:
           - relationships:
-              arguments:
-                to: ref('stg_pos__orders')
-                field: order_id
+              to: ref('stg_pos__orders')
+              field: order_id
 
   - name: stg_digital__order_events
     description: "Digital ordering webhook events, deduplicated on event_id."
@@ -107,15 +97,13 @@ models:
       - name: event_type
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['ORDER_PLACED', 'ORDER_ACCEPTED', 'ORDER_READY', 'ORDER_PICKED_UP', 'ORDER_DELIVERED', 'ORDER_CANCELLED']
+              values: ['ORDER_PLACED', 'ORDER_ACCEPTED', 'ORDER_READY', 'ORDER_PICKED_UP', 'ORDER_DELIVERED', 'ORDER_CANCELLED']
       - name: order_id
         description: "Events can legitimately arrive before the POS check lands, so this is a warning, not a failure."
         data_tests:
           - relationships:
-              arguments:
-                to: ref('stg_pos__orders')
-                field: order_id
+              to: ref('stg_pos__orders')
+              field: order_id
               config:
                 severity: warn
 
@@ -126,8 +114,7 @@ models:
       - name: tier
         data_tests:
           - accepted_values:
-              arguments:
-                values: ['MEMBER', 'GOLD', 'PLATINUM']
+              values: ['MEMBER', 'GOLD', 'PLATINUM']
 
   - name: stg_loyalty__points
     columns:
