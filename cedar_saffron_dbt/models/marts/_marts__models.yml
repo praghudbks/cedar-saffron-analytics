@@ -54,7 +54,7 @@ models:
       - name: transactions
         description: "Completed checks (traffic)."
       - name: average_check
-        description: "Net sales / transactions."
+        description: "Net sales / transactions. The headline guest-spend KPI for operators."
       - name: is_comp_store
         description: "True once the store has traded 12 months; only these feed same-store-sales growth."
 
