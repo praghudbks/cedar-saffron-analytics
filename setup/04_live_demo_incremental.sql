@@ -13,6 +13,7 @@
 
 USE ROLE CEDAR_DBT_ROLE;
 USE WAREHOUSE CEDAR_TRANSFORM_WH;
+USE SCHEMA CEDAR_SAFFRON_DB.DBT_OPS;   -- home for the session's temporary DEMO_DAILY view
 
 -- "What changed" view: one row per business date
 CREATE OR REPLACE TEMPORARY VIEW DEMO_DAILY AS
