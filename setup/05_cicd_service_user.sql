@@ -30,7 +30,7 @@ CREATE USER IF NOT EXISTS GITHUB_ACTIONS_DBT_SVC
 GRANT ROLE CEDAR_DBT_ROLE TO USER GITHUB_ACTIONS_DBT_SVC;
 
 -- CEDAR_DBT_ROLE owns CEDAR_SAFFRON_DB.DBT_OPS (CREATE DBT PROJECT) and the prod
--- object (OWNERSHIP, needed to deploy a new version). In a client estate, split
+-- object (OWNERSHIP, needed to deploy to it). In a client estate, split
 -- this into a deploy-only role and a run role.
 
 -- Only if your account restricts inbound IPs with a network policy:

@@ -1,6 +1,7 @@
-# CD: a merge to main publishes a new version of the production DBT PROJECT
-# object (CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT). The Snowflake Task that runs it
-# picks up the new version on its next run; the last step proves it now.
+# CD: a merge to main redeploys the production DBT PROJECT object
+# (CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT): snow dbt deploy replaces its LIVE
+# version and records the commit in last_deployed_from. The Snowflake Task that
+# runs it picks up the new code on its next run; the last step proves it now.
 name: dbt CD (merge to main)
 run-name: dbt CD for ${{ github.sha }}
 
@@ -37,8 +38,8 @@ jobs:
         with:
           use-oidc: true
 
-      - name: Deploy new version of the prod dbt project object
-        # No --force: that would CREATE OR REPLACE and wipe version/run history.
+      - name: Deploy main to the prod dbt project object
+        # No --force: that would CREATE OR REPLACE the object and wipe its run history.
         run: |
           snow dbt deploy CEDAR_SAFFRON_DBT \
             --source ./cedar_saffron_dbt \

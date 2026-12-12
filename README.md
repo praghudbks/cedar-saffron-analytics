@@ -23,7 +23,7 @@ cedar-saffron-analytics/
 │   └── tests/                          singular business-rule tests
 └── .github/workflows/
     ├── dbt_ci.yml                      PR: deploy tester object, build into CI schema
-    └── dbt_cd.yml                      merge to main: new version of prod object, build prod
+    └── dbt_cd.yml                      merge to main: redeploy prod object, build prod
 ```
 
 ## Design
@@ -71,7 +71,9 @@ Restaurant terms used in model and column names (business date, daypart, comp st
 
 **Deploy to production by hand.** In the Workspace, go to **Connect › Deploy dbt project**. Choose `CEDAR_SAFFRON_DB` / `DBT_OPS`, create the object `CEDAR_SAFFRON_DBT`, and deploy while the active role is `CEDAR_DBT_ROLE`. Then work through `03_execute_and_schedule.sql`.
 
-**Deploy from CI/CD.** Run `05_cicd_service_user.sql` with your repo's OIDC subject. In GitHub, create the environment `snowflake-demo`, the secret `SNOWFLAKE_ACCOUNT` (`<org>-<account>`) and the variable `DBT_VERSION`. Pull requests then run `dbt_ci.yml`, and merges to `main` run `dbt_cd.yml`. Never add `--force` to the prod deploy: it recreates the object and drops its version and run history.
+**Deploy from CI/CD.** Run `05_cicd_service_user.sql` with your repo's OIDC subject. In GitHub, create the environment `snowflake-demo`, the secret `SNOWFLAKE_ACCOUNT` (`<org>-<account>`) and the variable `DBT_VERSION`. Pull requests then run `dbt_ci.yml`, and merges to `main` run `dbt_cd.yml`. Never add `--force` to the prod deploy: it recreates the object and drops its run history.
+
+**Roll back a bad deploy.** A deploy replaces the object's LIVE version, so Git is the version history. Revert the merge commit on `main` with `git revert`, open a PR and merge it; CD redeploys the previous code and `last_deployed_from` shows the revert commit. Don't redeploy with `--force`.
 
 **Simulate more trading.**
 - New day(s): `CALL CEDAR_SAFFRON_DB.DATAGEN.GENERATE_TRADING('<from>'::DATE, '<to>'::DATE, 'LIVE');`
