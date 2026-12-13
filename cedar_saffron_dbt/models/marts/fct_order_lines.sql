@@ -23,7 +23,6 @@ select
     order_source,
     channel_group,
     order_status,
-    order_status = 'COMPLETED'                      as is_completed,
     loyalty_member_id,
     item_id,
     item_name,
@@ -35,9 +34,10 @@ select
     modifier_amount,
     modifier_summary,
     paid_modifier_count,
-    line_gross_amount                               as gross_sales_amount,
+    line_gross_amount as gross_sales_amount,
     discount_allocated_amount,
     net_sales_amount,
+    order_status = 'COMPLETED' as is_completed,
     iff(order_status = 'VOIDED', 0, food_cost_amount) as food_cost_amount,
-    current_timestamp()                             as dbt_updated_at
+    current_timestamp() as dbt_updated_at
 from lines

@@ -16,6 +16,7 @@ cedar-saffron-analytics/
 ├── cedar_saffron_dbt/                  the dbt project (deploy THIS folder)
 │   ├── dbt_project.yml                 layer configs, vars, query tag, grants
 │   ├── dbt_projects_profiles.yml       Snowflake-only profile: targets dev / ci / prod
+│   ├── .sqlfluff                       SQL style rules (SQLFluff, Snowflake dialect)
 │   ├── macros/                         schema routing, daypart, incremental window
 │   ├── models/staging/                 one view per source table, plus sources
 │   ├── models/intermediate/            joins and event pivots
@@ -74,6 +75,8 @@ Restaurant terms used in model and column names (business date, daypart, comp st
 **Deploy from CI/CD.** Run `05_cicd_service_user.sql` with your repo's OIDC subject. In GitHub, create the environment `snowflake-demo`, the secret `SNOWFLAKE_ACCOUNT` (`<org>-<account>`) and the variable `DBT_VERSION`. Pull requests then run `dbt_ci.yml`, and merges to `main` run `dbt_cd.yml`. Never add `--force` to the prod deploy: it recreates the object and drops its run history.
 
 **Roll back a bad deploy.** A deploy replaces the object's LIVE version, so Git is the version history. Revert the merge commit on `main` with `git revert`, open a PR and merge it; CD redeploys the previous code and `last_deployed_from` shows the revert commit. Don't redeploy with `--force`.
+
+**Keep SQL style warnings at zero.** The Workspace editor underlines SQL that breaks SQLFluff's style rules (codes such as LT01, LT05, ST06). `cedar_saffron_dbt/.sqlfluff` holds the project's settings: Snowflake dialect, the Jinja templater with this project's macros, 80-character lines. Before opening a PR, from `cedar_saffron_dbt/` run `pip install sqlfluff`, then `sqlfluff lint models tests`; `sqlfluff fix models tests` corrects most findings. Where a rule must be broken on purpose, end that line with `-- noqa: <code>` and say why in a comment above it.
 
 **Simulate more trading.**
 - New day(s): `CALL CEDAR_SAFFRON_DB.DATAGEN.GENERATE_TRADING('<from>'::DATE, '<to>'::DATE, 'LIVE');`

@@ -12,29 +12,40 @@ as_of as (
 
 per_guest as (
     select
-        loyalty_member_id                       as member_id,
-        min(business_date)                      as first_visit_date,
-        max(business_date)                      as last_visit_date,
-        count(*)                                as visits,
-        sum(net_sales_amount)                   as lifetime_net_sales,
-        round(avg(net_sales_amount), 2)         as average_check,
-        count(distinct store_id)                as stores_visited,
+        loyalty_member_id as member_id,
+        min(business_date) as first_visit_date,
+        max(business_date) as last_visit_date,
+        count(*) as visits,
+        sum(net_sales_amount) as lifetime_net_sales,
+        round(avg(net_sales_amount), 2) as average_check,
+        count(distinct store_id) as stores_visited,
         round(div0(count_if(channel_group = 'DIGITAL_1P'), count(*)), 3)
-                                                as digital_share
+            as digital_share
     from visits
     group by loyalty_member_id
 ),
 
 favourite_category as (
-    select loyalty_member_id as member_id, category as favourite_category
+    select
+        loyalty_member_id as member_id,
+        category as favourite_category
     from {{ ref('fct_order_lines') }}
-    where is_completed and loyalty_member_id is not null and category is not null
+    where
+        is_completed and loyalty_member_id is not null and category is not null
     group by loyalty_member_id, category
-    qualify row_number() over (partition by loyalty_member_id order by sum(quantity) desc, category) = 1
+    qualify
+        row_number()
+            over (
+                partition by loyalty_member_id
+                order by sum(quantity) desc, category
+            )
+        = 1
 ),
 
 points as (
-    select member_id, sum(points) as points_balance
+    select
+        member_id,
+        sum(points) as points_balance
     from {{ ref('stg_loyalty__points') }}
     group by member_id
 ),
@@ -43,10 +54,12 @@ scored as (
     select
         g.*,
         a.as_of_date,
-        datediff(day, g.last_visit_date, a.as_of_date)                       as days_since_last_visit,
-        ntile(5) over (order by datediff(day, g.last_visit_date, a.as_of_date) desc) as recency_score,
-        ntile(5) over (order by g.visits)                                    as frequency_score,
-        ntile(5) over (order by g.lifetime_net_sales)                        as monetary_score
+        datediff(day, g.last_visit_date, a.as_of_date) as days_since_last_visit,
+        ntile(5)
+            over (order by datediff(day, g.last_visit_date, a.as_of_date) desc)
+            as recency_score,
+        ntile(5) over (order by g.visits) as frequency_score,
+        ntile(5) over (order by g.lifetime_net_sales) as monetary_score
     from per_guest as g
     cross join as_of as a
 )
@@ -61,27 +74,30 @@ select
     s.first_visit_date,
     s.last_visit_date,
     s.days_since_last_visit,
-    coalesce(s.visits, 0)                   as visits,
-    coalesce(s.lifetime_net_sales, 0)       as lifetime_net_sales,
     s.average_check,
     s.stores_visited,
     s.digital_share,
     f.favourite_category,
-    coalesce(p.points_balance, 0)           as points_balance,
     s.recency_score,
     s.frequency_score,
     s.monetary_score,
+    coalesce(s.visits, 0) as visits,
+    coalesce(s.lifetime_net_sales, 0) as lifetime_net_sales,
+    coalesce(p.points_balance, 0) as points_balance,
     case
-        when s.member_id is null                                            then 'NO_VISITS_IN_WINDOW'
-        when s.days_since_last_visit > {{ var('lapsed_after_days') }}       then 'LAPSED'
-        when datediff(day, s.first_visit_date, s.as_of_date) <= 30
-             and s.visits <= 2                                              then 'NEW'
-        when s.recency_score >= 4 and s.frequency_score >= 4                then 'CHAMPION'
-        when s.frequency_score >= 4                                         then 'LOYAL_REGULAR'
-        when s.recency_score <= 2 and s.frequency_score >= 3                then 'AT_RISK'
+        when s.member_id is null then 'NO_VISITS_IN_WINDOW'
+        when
+            s.days_since_last_visit > {{ var('lapsed_after_days') }}
+            then 'LAPSED'
+        when
+            datediff(day, s.first_visit_date, s.as_of_date) <= 30
+            and s.visits <= 2 then 'NEW'
+        when s.recency_score >= 4 and s.frequency_score >= 4 then 'CHAMPION'
+        when s.frequency_score >= 4 then 'LOYAL_REGULAR'
+        when s.recency_score <= 2 and s.frequency_score >= 3 then 'AT_RISK'
         else 'OCCASIONAL'
-    end                                     as rfm_segment
+    end as rfm_segment
 from {{ ref('dim_guest') }} as d
-left join scored as s on s.member_id = d.member_id
-left join favourite_category as f on f.member_id = d.member_id
-left join points as p on p.member_id = d.member_id
+left join scored as s on d.member_id = s.member_id
+left join favourite_category as f on d.member_id = f.member_id
+left join points as p on d.member_id = p.member_id

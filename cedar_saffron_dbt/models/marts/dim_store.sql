@@ -8,8 +8,8 @@ select
     timezone,
     store_format,
     open_date,
-    dateadd(month, 12, open_date)   as comp_eligible_from,
     seat_count,
     drive_thru_lanes,
-    tax_rate
+    tax_rate,
+    dateadd(month, 12, open_date) as comp_eligible_from
 from {{ ref('stg_ref__stores') }}
