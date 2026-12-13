@@ -7,9 +7,9 @@ select
     item_id,
     quantity,
     unit_price,
-    coalesce(modifier_amount, 0)    as modifier_amount,
     line_gross_amount,
     modifiers,
-    array_size(modifiers)           as modifier_count,
-    _loaded_at                      as loaded_at
+    _loaded_at as loaded_at,
+    coalesce(modifier_amount, 0) as modifier_amount,
+    array_size(modifiers) as modifier_count
 from {{ source('pos', 'raw_pos_order_lines') }}
