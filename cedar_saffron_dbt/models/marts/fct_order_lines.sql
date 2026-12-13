@@ -10,7 +10,7 @@
 -- Item-level sales (PMIX, attach rates, modifier revenue, food cost).
 with lines as (
     select * from {{ ref('int_order_lines_enriched') }}
-    {{ incremental_window() }}
+    where {{ incremental_window() }}
 )
 
 select

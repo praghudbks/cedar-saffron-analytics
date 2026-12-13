@@ -12,7 +12,7 @@
 -- ratios are provided for convenience at this grain only.
 with orders as (
     select * from {{ ref('fct_orders') }}
-    {{ incremental_window() }}
+    where {{ incremental_window() }}
 ),
 
 stores as (

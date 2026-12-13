@@ -11,7 +11,7 @@
 -- kitchen promise vs reality and marketplace commission.
 with orders as (
     select * from {{ ref('stg_pos__orders') }}
-    {{ incremental_window() }}
+    where {{ incremental_window() }}
 ),
 
 line_totals as (
@@ -21,7 +21,7 @@ line_totals as (
         sum(food_cost_amount) as food_cost_amount,
         count_if(paid_modifier_count > 0) as lines_with_paid_modifier
     from {{ ref('int_order_lines_enriched') }}
-    {{ incremental_window() }}
+    where {{ incremental_window() }}
     group by order_id
 ),
 
