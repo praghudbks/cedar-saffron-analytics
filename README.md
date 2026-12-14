@@ -62,7 +62,7 @@ Restaurant terms used in model and column names (business date, daypart, comp st
 - **Schema routing.** `macros/generate_schema_name.sql` sends every model to the target's schema on `dev`/`ci` (`DEV`, `CI`), and to `STAGING`/`INTERMEDIATE`/`MARTS` on `prod`. The default target is `dev`, so production commands always pass `--target prod`.
 - **Incremental strategy.** Incremental marts re-read the last `lookback_days` business dates (var, default 3) via `macros/incremental_window.sql` and MERGE on their grain key. Older days change only with a wider `--vars "{lookback_days: N}"` or `--full-refresh`. `guest_360` is a full rebuild because RFM scores are relative to all guests.
 - **Quality gates.** Key, accepted-value and relationship tests sit in each layer's `_*.yml`; business rules live in `tests/`. `dbt build` skips everything downstream of a failing test. The event-to-order relationship test is a *warning*, because webhook events can legitimately arrive before the POS check.
-- **Snowflake specifics.** Marts are permanent (`transient: false`) to keep Fail-safe, every query carries `query_tag = cedar_saffron_dbt` for cost attribution, and dbt grants `SELECT` on marts to `CEDAR_ANALYST_ROLE`.
+- **Snowflake specifics.** Marts are permanent (`transient: false`) to keep Fail-safe, every query carries `query_tag = cedar_saffron_dbt` so its queries can be found in query history, and dbt grants `SELECT` on marts to `CEDAR_ANALYST_ROLE`.
 - **Security.** `CEDAR_DBT_ROLE` owns the database, the `DBT PROJECT` objects and the Task, and is the profile role. Every run is checked against both the calling role (which needs `USAGE` on the object) and the profile role. A client estate would split deploy, run and read roles.
 - **dbt version.** Generic-test inputs (`values`, `to`, `field`) sit directly under the test name, which every dbt Core version Snowflake offers accepts. dbt 1.10+ prints a deprecation warning for this style, and dbt Fusion requires the nested `arguments:` form; move to it before switching a project to Fusion or once no environment runs dbt older than 1.10.5. Pin a version from `SELECT SYSTEM$SUPPORTED_DBT_VERSIONS();` in the Workspace environment, the deploy dialog and the GitHub variable `DBT_VERSION`.
 
@@ -90,5 +90,7 @@ Restaurant terms used in model and column names (business date, daypart, comp st
 **Recover a failed scheduled run.** Find the failed query id in `DBT_PROJECT_EXECUTION_HISTORY`, then re-run with `--select result:error+ result:fail+` and that run's artifacts as `--state`. The template is in `03_execute_and_schedule.sql` §4.
 
 **Reprocess history after a very late feed.** Run `build --target prod --vars "{lookback_days: N}"` with N large enough to cover the gap, or use `--full-refresh`.
+
+**See what the pipeline costs.** `CEDAR_TRANSFORM_WH` serves only this pipeline (builds, the Task, CI/CD), so its metered credits in `SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY` are the pipeline's cost; the query is in `03_execute_and_schedule.sql` §4. Use the query tag to find the individual queries behind an expensive day. Queries run inside `EXECUTE DBT PROJECT` may not appear in `QUERY_ATTRIBUTION_HISTORY`, so don't rely on per-query credits for this pipeline.
 
 **Stop spending credits.** Suspend `RUN_CEDAR_DBT_HOURLY` between rehearsals. To remove everything, run `99_teardown.sql`.

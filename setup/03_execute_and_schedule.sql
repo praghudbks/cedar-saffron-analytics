@@ -98,11 +98,22 @@ SET last_run_qid = (
 SELECT SYSTEM$LOCATE_DBT_ARTIFACTS($last_run_qid);   -- snow://dbt/.../results/query_id_<id>/
 -- LIST '<path returned above>';                     -- manifest.json, run_results.json, dbt.log
 
--- Every model query carries the query tag set in dbt_project.yml
+-- Every model query carries the query tag set in dbt_project.yml: use it to find
+-- the pipeline's queries and their run times
 SELECT query_tag, COUNT(*) AS queries, ROUND(SUM(total_elapsed_time) / 1000, 1) AS elapsed_seconds
 FROM TABLE(CEDAR_SAFFRON_DB.INFORMATION_SCHEMA.QUERY_HISTORY(RESULT_LIMIT => 10000))
 WHERE query_tag = 'cedar_saffron_dbt'
 GROUP BY query_tag;
+
+-- What the pipeline costs: CEDAR_TRANSFORM_WH serves only this pipeline, so its
+-- metered credits are the pipeline's cost (account usage: admin or FinOps role;
+-- the view can lag by a few hours)
+SELECT DATE(start_time) AS day, ROUND(SUM(credits_used), 4) AS credits
+FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY
+WHERE warehouse_name = 'CEDAR_TRANSFORM_WH'
+  AND start_time >= DATEADD(day, -7, CURRENT_TIMESTAMP())
+GROUP BY 1
+ORDER BY 1;
 
 -- Re-run only what failed last time, using that run's artifacts as --state:
 -- EXECUTE DBT PROJECT CEDAR_SAFFRON_DB.DBT_OPS.CEDAR_SAFFRON_DBT

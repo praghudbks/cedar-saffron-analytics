@@ -20,7 +20,7 @@ vars:
 
 models:
   cedar_saffron:
-    +query_tag: 'cedar_saffron_dbt'          # cost attribution in QUERY_HISTORY
+    +query_tag: 'cedar_saffron_dbt'          # finds this pipeline's queries in QUERY_HISTORY
     staging:
       +schema: staging                       # prod -> CEDAR_SAFFRON_DB.STAGING
       +materialized: view
