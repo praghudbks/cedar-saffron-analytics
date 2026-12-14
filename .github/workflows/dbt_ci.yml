@@ -30,7 +30,7 @@ jobs:
       SNOWFLAKE_SCHEMA:    DBT_OPS
       DBT_VERSION:         ${{ vars.DBT_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Snowflake CLI (OIDC)
         uses: snowflakedb/snowflake-actions@v3
