@@ -59,7 +59,7 @@ models:
         description: "True once the store has traded 12 months; only these feed same-store-sales growth."
 
   - name: guest_360
-    description: "One row per loyalty member with visit behaviour, value, points balance and RFM segment refreshed hourly for CRM campaigns.."
+    description: "One row per loyalty member with visit behaviour, value, points balance and RFM segment."
     columns:
       - name: member_id
         data_tests: [unique, not_null]
